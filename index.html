@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Daily Cooking Planner</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #111;
+      color: #f0f0f0;
+      min-height: 100vh;
+      padding: 1.5rem 1rem;
+    }
+
+    .app { max-width: 640px; margin: 0 auto; }
+
+    .header { text-align: center; margin-bottom: 1.5rem; }
+    .header h1 { font-size: 24px; font-weight: 600; color: #fff; }
+    .header p { font-size: 14px; color: #888; margin-top: 6px; }
+
+    .step { display: none; }
+    .step.active { display: block; }
+
+    .slabel {
+      font-size: 11px; font-weight: 600; color: #666;
+      text-transform: uppercase; letter-spacing: 0.07em; margin-bottom: 8px;
+    }
+
+    .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+    .mb { margin-bottom: 14px; }
+
+    label { font-size: 13px; color: #888; display: block; margin-bottom: 5px; }
+
+    input[type=number], select, textarea {
+      width: 100%; padding: 9px 12px;
+      background: #1a1a1a; border: 1px solid #2a2a2a;
+      border-radius: 10px; color: #f0f0f0;
+      font-family: inherit; font-size: 14px;
+      outline: none; transition: border-color 0.2s;
+    }
+    input[type=number]:focus, select:focus, textarea:focus { border-color: #1D9E75; }
+    select option { background: #1a1a1a; }
+    textarea { height: 72px; resize: none; }
+
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+    .chip {
+      padding: 7px 14px; border: 1px solid #2a2a2a;
+      border-radius: 20px; cursor: pointer; font-size: 13px;
+      color: #aaa; background: #1a1a1a; user-select: none;
+      transition: all 0.15s;
+    }
+    .chip.on { background: #0a2e22; border-color: #1D9E75; color: #1D9E75; }
+
+    .btn {
+      width: 100%; padding: 12px;
+      background: #1D9E75; border: none;
+      border-radius: 10px; font-size: 15px;
+      font-weight: 600; color: #fff; cursor: pointer;
+      margin-top: 6px; transition: background 0.2s;
+    }
+    .btn:hover { background: #179065; }
+    .btn-ghost {
+      background: transparent; border: 1px solid #2a2a2a;
+      color: #666; font-weight: 400; font-size: 14px;
+      margin-top: 12px;
+    }
+    .btn-ghost:hover { background: #1a1a1a; }
+
+    .loading { text-align: center; padding: 4rem 0; }
+    .spin {
+      width: 30px; height: 30px;
+      border: 2px solid #2a2a2a; border-top-color: #1D9E75;
+      border-radius: 50%; animation: sp 0.8s linear infinite;
+      margin: 0 auto 16px;
+    }
+    @keyframes sp { to { transform: rotate(360deg); } }
+    .loading p { font-size: 14px; color: #666; }
+
+    .tabs {
+      display: flex; gap: 6px; margin-bottom: 16px;
+      overflow-x: auto; padding-bottom: 4px;
+    }
+    .tabs::-webkit-scrollbar { height: 0; }
+    .tab {
+      padding: 7px 14px; border: 1px solid #2a2a2a;
+      border-radius: 20px; font-size: 13px; cursor: pointer;
+      background: #1a1a1a; color: #888; white-space: nowrap;
+      transition: all 0.15s;
+    }
+    .tab.on { background: #0a2e22; border-color: #1D9E75; color: #1D9E75; font-weight: 600; }
+
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    .mc {
+      background: #1a1a1a; border: 1px solid #2a2a2a;
+      border-radius: 12px; padding: 1rem 1.25rem; margin-bottom: 10px;
+    }
+    .badge {
+      font-size: 11px; font-weight: 600; color: #1D9E75;
+      background: #0a2e22; padding: 3px 10px;
+      border-radius: 20px; display: inline-block; margin-bottom: 8px;
+    }
+    .mn { font-size: 15px; font-weight: 600; color: #fff; margin-bottom: 4px; }
+    .md { font-size: 13px; color: #888; line-height: 1.55; }
+    .mm { margin-top: 10px; display: flex; gap: 16px; }
+    .mm span { font-size: 12px; color: #666; }
+
+    .sc {
+      background: #1a1a1a; border: 1px solid #2a2a2a;
+      border-radius: 12px; padding: 1rem; margin-bottom: 10px;
+    }
+    .sc h3 { font-size: 14px; font-weight: 600; color: #ddd; margin-bottom: 12px; }
+
+    .ri {
+      display: flex; align-items: flex-start; gap: 10px;
+      padding: 7px 0; border-bottom: 1px solid #222;
+      font-size: 13px; color: #ccc; line-height: 1.5;
+    }
+    .ri:last-child { border-bottom: none; }
+    .ri input[type=checkbox] { margin-top: 2px; width: 15px; height: 15px; flex-shrink: 0; cursor: pointer; accent-color: #1D9E75; }
+    .ri label { cursor: pointer; flex: 1; color: #ccc; font-size: 13px; }
+    .ri.done label { text-decoration: line-through; color: #444; }
+
+    .sr { padding: 8px 0; border-bottom: 1px solid #222; font-size: 13px; line-height: 1.6; }
+    .sr:last-child { border-bottom: none; }
+
+    .bw { height: 8px; background: #222; border-radius: 4px; overflow: hidden; margin: 8px 0 4px; }
+    .bf { height: 100%; border-radius: 4px; transition: width 0.6s; }
+    .bl { display: flex; justify-content: space-between; font-size: 12px; color: #555; }
+
+    @media (max-width: 480px) {
+      .row2 { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <h1>🍽️ Daily Cooking Planner</h1>
+    <p>Tell me about your day — I'll plan your meals, groceries &amp; tasks</p>
+  </div>
+
+  <!-- Step 1: Form -->
+  <div class="step active" id="s1">
+    <div class="slabel">Your Preferences</div>
+    <div class="row2">
+      <div>
+        <label>Diet</label>
+        <select id="diet">
+          <option>Vegetarian</option>
+          <option>Non-veg</option>
+          <option>Vegan</option>
+          <option>Eggetarian</option>
+        </select>
+      </div>
+      <div>
+        <label>Cuisine</label>
+        <select id="cuisine">
+          <option>Indian</option>
+          <option>Continental</option>
+          <option>Chinese</option>
+          <option>Mixed</option>
+        </select>
+      </div>
+    </div>
+    <div class="row2">
+      <div>
+        <label>Budget (₹)</label>
+        <input type="number" id="budget" value="400" min="100" max="2000" step="50" />
+      </div>
+      <div>
+        <label>Skill Level</label>
+        <select id="skill">
+          <option>Beginner</option>
+          <option>Intermediate</option>
+          <option>Advanced</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="slabel">How's your day?</div>
+    <div class="chips" id="dayc">
+      <div class="chip on" data-v="Relaxed">😌 Relaxed</div>
+      <div class="chip" data-v="Moderate">🙂 Moderate</div>
+      <div class="chip" data-v="Hectic">😅 Hectic</div>
+      <div class="chip" data-v="Study">📚 Study day</div>
+      <div class="chip" data-v="Gym">💪 Gym day</div>
+    </div>
+
+    <div class="mb">
+      <label>Dietary Restrictions / Allergies</label>
+      <textarea id="restrict" placeholder="e.g. no onion garlic, lactose intolerant, no sugar..."></textarea>
+    </div>
+    <div class="mb">
+      <label>Ingredients Already at Home</label>
+      <textarea id="pantry" placeholder="e.g. rice, dal, tomatoes, eggs, bread..."></textarea>
+    </div>
+    <button class="btn" onclick="generate()">Generate My Plan →</button>
+  </div>
+
+  <!-- Step 2: Loading -->
+  <div class="step" id="s2">
+    <div class="loading">
+      <div class="spin"></div>
+      <p id="lmsg">Planning your meals...</p>
+    </div>
+  </div>
+
+  <!-- Step 3: Results -->
+  <div class="step" id="s3">
+    <div class="tabs">
+      <div class="tab on" onclick="setTab('meals',0)">🍽 Meals</div>
+      <div class="tab" onclick="setTab('grocery',1)">🛒 Grocery</div>
+      <div class="tab" onclick="setTab('subs',2)">🔄 Substitutes</div>
+      <div class="tab" onclick="setTab('budget',3)">💰 Budget</div>
+      <div class="tab" onclick="setTab('todo',4)">✅ To-Do</div>
+    </div>
+    <div class="panel active" id="p-meals"></div>
+    <div class="panel" id="p-grocery"></div>
+    <div class="panel" id="p-subs"></div>
+    <div class="panel" id="p-budget"></div>
+    <div class="panel" id="p-todo"></div>
+    <button class="btn btn-ghost" onclick="goBack()">← Plan Another Day</button>
+  </div>
+</div>
+
+<script>
+  let dayVal = 'Relaxed';
+
+  document.querySelectorAll('#dayc .chip').forEach(c => {
+    c.onclick = () => {
+      document.querySelectorAll('#dayc .chip').forEach(x => x.classList.remove('on'));
+      c.classList.add('on');
+      dayVal = c.dataset.v;
+    };
+  });
+
+  function goStep(n) {
+    document.querySelectorAll('.step').forEach((s, i) => s.classList.toggle('active', i + 1 === n));
+  }
+
+  function setTab(name, idx) {
+    document.querySelectorAll('.tab').forEach((t, i) => t.classList.toggle('on', i === idx));
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    document.getElementById('p-' + name).classList.add('active');
+  }
+
+  function goBack() { goStep(1); setTab('meals', 0); }
+
+  function pickRandom(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+
+  const DB = {
+    Indian: {
+      Vegetarian: {
+        breakfast: [
+          { name: 'Poha', desc: 'Flattened rice with mustard seeds, curry leaves and peas', time: '20 min', cal: '250 kcal' },
+          { name: 'Upma', desc: 'Semolina porridge with vegetables and spices', time: '15 min', cal: '220 kcal' }
+        ],
+        lunch: [
+          { name: 'Dal Tadka + Roti', desc: 'Yellow dal tempered with ghee, served with 3 whole wheat rotis', time: '30 min', cal: '480 kcal' },
+          { name: 'Rajma Chawal', desc: 'Kidney bean curry with steamed basmati rice', time: '45 min', cal: '520 kcal' }
+        ],
+        dinner: [
+          { name: 'Aloo Gobi + Roti', desc: 'Spiced potato and cauliflower stir fry with rotis', time: '25 min', cal: '390 kcal' },
+          { name: 'Paneer Bhurji + Roti', desc: 'Scrambled cottage cheese with onion and tomato', time: '20 min', cal: '440 kcal' }
+        ],
+        snack: [
+          { name: 'Chai + Biscuits', desc: 'Masala tea with 2 digestive biscuits', time: '5 min', cal: '120 kcal' },
+          { name: 'Roasted Chana', desc: 'Spiced roasted chickpeas, high protein snack', time: '0 min', cal: '90 kcal' }
+        ]
+      },
+      'Non-veg': {
+        breakfast: [
+          { name: 'Egg Bhurji + Toast', desc: 'Spiced scrambled eggs with 2 slices of buttered toast', time: '10 min', cal: '320 kcal' },
+          { name: 'Boiled Eggs + Paratha', desc: '2 boiled eggs with a ghee layered paratha', time: '15 min', cal: '380 kcal' }
+        ],
+        lunch: [
+          { name: 'Chicken Curry + Rice', desc: 'Home-style chicken curry with steamed basmati rice', time: '45 min', cal: '580 kcal' },
+          { name: 'Egg Fried Rice', desc: 'Wok-tossed rice with eggs, vegetables and soy sauce', time: '20 min', cal: '460 kcal' }
+        ],
+        dinner: [
+          { name: 'Mutton Keema + Roti', desc: 'Minced mutton cooked with peas and spices', time: '40 min', cal: '520 kcal' },
+          { name: 'Grilled Chicken + Dal', desc: 'Tandoori-style grilled chicken with simple masoor dal', time: '35 min', cal: '490 kcal' }
+        ],
+        snack: [
+          { name: 'Chicken Sandwich', desc: 'Shredded chicken with mayo in toasted bread', time: '10 min', cal: '280 kcal' },
+          { name: 'Boiled Egg + Chai', desc: 'Protein-rich snack with masala tea', time: '5 min', cal: '180 kcal' }
+        ]
+      },
+      Vegan: {
+        breakfast: [
+          { name: 'Moong Dal Chilla', desc: 'Protein-packed green moong crepes with mint chutney', time: '20 min', cal: '200 kcal' },
+          { name: 'Oats Upma', desc: 'Rolled oats cooked with vegetables and spices', time: '10 min', cal: '180 kcal' }
+        ],
+        lunch: [
+          { name: 'Chole + Brown Rice', desc: 'Spiced chickpea curry with steamed brown rice', time: '35 min', cal: '490 kcal' },
+          { name: 'Mixed Veg Khichdi', desc: 'One-pot lentil rice with seasonal vegetables', time: '25 min', cal: '380 kcal' }
+        ],
+        dinner: [
+          { name: 'Baingan Bharta + Roti', desc: 'Smoky roasted eggplant mash with whole wheat rotis', time: '30 min', cal: '320 kcal' },
+          { name: 'Tofu Stir Fry + Rice', desc: 'Tofu and vegetables in a spiced tomato gravy', time: '25 min', cal: '360 kcal' }
+        ],
+        snack: [
+          { name: 'Fruit Chaat', desc: 'Seasonal fruits with chaat masala and lemon', time: '5 min', cal: '100 kcal' },
+          { name: 'Roasted Makhana', desc: 'Puffed lotus seeds seasoned with spices', time: '5 min', cal: '80 kcal' }
+        ]
+      },
+      Eggetarian: {
+        breakfast: [
+          { name: 'Masala Omelette', desc: '3-egg omelette with onion, tomato and green chilli', time: '10 min', cal: '290 kcal' },
+          { name: 'Egg Paratha', desc: 'Whole wheat flatbread stuffed with spiced egg filling', time: '20 min', cal: '380 kcal' }
+        ],
+        lunch: [
+          { name: 'Egg Curry + Rice', desc: 'Boiled eggs in a rich onion-tomato gravy with rice', time: '30 min', cal: '510 kcal' },
+          { name: 'Paneer + Egg Fried Rice', desc: 'Indo-Chinese rice with paneer and scrambled eggs', time: '20 min', cal: '470 kcal' }
+        ],
+        dinner: [
+          { name: 'Dal Makhani + Roti', desc: 'Slow-cooked black lentils with cream and butter', time: '40 min', cal: '450 kcal' },
+          { name: 'Egg Bhurji + Paratha', desc: 'Spiced scrambled eggs with layered whole wheat paratha', time: '20 min', cal: '430 kcal' }
+        ],
+        snack: [
+          { name: 'Boiled Eggs + Chai', desc: '2 boiled eggs with masala tea — quick protein fix', time: '5 min', cal: '200 kcal' },
+          { name: 'Bread Omelette', desc: 'Single egg omelette stuffed inside toasted bread', time: '8 min', cal: '240 kcal' }
+        ]
+      }
+    }
+  };
+
+  const groceryDB = {
+    Vegetarian: [
+      { item: 'Cauliflower', qty: '1 medium', cost: 30 },
+      { item: 'Fresh paneer', qty: '200g', cost: 60 },
+      { item: 'Whole wheat flour', qty: '500g', cost: 25 },
+      { item: 'Toor dal', qty: '250g', cost: 35 },
+      { item: 'Tomatoes', qty: '4 pcs', cost: 20 },
+      { item: 'Green chilli', qty: '100g', cost: 10 },
+      { item: 'Mustard seeds', qty: '50g', cost: 15 },
+      { item: 'Curry leaves', qty: '1 bunch', cost: 10 }
+    ],
+    'Non-veg': [
+      { item: 'Chicken (curry cut)', qty: '500g', cost: 120 },
+      { item: 'Eggs', qty: '6 pcs', cost: 60 },
+      { item: 'Tomatoes', qty: '4 pcs', cost: 20 },
+      { item: 'Ginger-garlic paste', qty: '100g', cost: 20 },
+      { item: 'Whole wheat bread', qty: '1 loaf', cost: 40 },
+      { item: 'Onions', qty: '4 pcs', cost: 20 },
+      { item: 'Coriander leaves', qty: '1 bunch', cost: 10 },
+      { item: 'Whole spices', qty: 'small pack', cost: 15 }
+    ],
+    Vegan: [
+      { item: 'Chole (chickpeas)', qty: '250g', cost: 30 },
+      { item: 'Tofu', qty: '200g', cost: 55 },
+      { item: 'Brinjal (eggplant)', qty: '2 medium', cost: 20 },
+      { item: 'Oats (rolled)', qty: '200g', cost: 40 },
+      { item: 'Moong dal (split)', qty: '200g', cost: 30 },
+      { item: 'Makhana (lotus seeds)', qty: '100g', cost: 40 },
+      { item: 'Lemon', qty: '3 pcs', cost: 10 },
+      { item: 'Fresh coriander', qty: '1 bunch', cost: 10 }
+    ],
+    Eggetarian: [
+      { item: 'Eggs', qty: '12 pcs', cost: 90 },
+      { item: 'Whole wheat bread', qty: '1 loaf', cost: 40 },
+      { item: 'Toor dal', qty: '250g', cost: 35 },
+      { item: 'Tomatoes', qty: '4 pcs', cost: 20 },
+      { item: 'Onions', qty: '3 pcs', cost: 15 },
+      { item: 'Whole wheat flour', qty: '500g', cost: 25 },
+      { item: 'Butter', qty: '100g', cost: 45 },
+      { item: 'Black lentils (urad)', qty: '200g', cost: 40 }
+    ]
+  };
+
+  const subsDB = {
+    Vegetarian: [
+      { o: 'Paneer', s: 'Tofu or boiled potato', r: 'Same texture, cheaper alternative' },
+      { o: 'Ghee', s: 'Refined oil or coconut oil', r: 'Lower cost, similar cooking purpose' },
+      { o: 'Fresh cream', s: 'Thick curd (yogurt)', r: 'Gives similar richness at lower price' },
+      { o: 'Almonds', s: 'Peanuts or roasted chana', r: 'High protein, fraction of the cost' }
+    ],
+    'Non-veg': [
+      { o: 'Chicken breast', s: 'Chicken thigh / eggs', r: 'More flavourful, significantly cheaper' },
+      { o: 'Mutton', s: 'Chicken or soya chunks', r: 'Same protein profile, lower cost' },
+      { o: 'Butter', s: 'Oil or ghee', r: 'Similar fat content, cheaper' },
+      { o: 'Store-bought spices', s: 'Homemade garam masala', r: 'Fresher taste, saves money long-term' }
+    ],
+    Vegan: [
+      { o: 'Tofu', s: 'Soya chunks', r: 'Higher protein, widely available' },
+      { o: 'Almond milk', s: 'Oat milk or coconut milk', r: 'Cheaper, same dairy-free result' },
+      { o: 'Cashews (for gravy)', s: 'Boiled potato or thick curd', r: 'Same creamy texture at low cost' },
+      { o: 'Agave syrup', s: 'Jaggery or dates', r: 'Natural sweetener, desi & cheap' }
+    ],
+    Eggetarian: [
+      { o: 'Store eggs', s: 'Buy from local poultry', r: 'Fresher and cheaper in bulk' },
+      { o: 'Butter', s: 'Ghee or oil', r: 'Same richness, often cheaper' },
+      { o: 'Maida (refined flour)', s: 'Whole wheat flour (atta)', r: 'Healthier, same cooking results' },
+      { o: 'Processed cheese', s: 'Homemade paneer or thick curd', r: 'Natural, zero additives, budget-friendly' }
+    ]
+  };
+
+  const todoByDay = {
+    Relaxed: ['7:00 AM — Wake up and prep tea/coffee', '7:30 AM — Cook breakfast', '8:00 AM — Eat breakfast', '10:00 AM — Soak dal or legumes if needed', '12:30 PM — Start cooking lunch', '1:00 PM — Eat lunch', '4:00 PM — Prepare afternoon snack', '4:15 PM — Take a snack break', '6:30 PM — Chop vegetables for dinner', '7:00 PM — Start cooking dinner', '7:45 PM — Eat dinner', '8:30 PM — Clean up kitchen'],
+    Moderate: ['7:00 AM — Quick breakfast prep (10 min)', '7:15 AM — Eat breakfast', '8:00 AM — Prep lunch ingredients', '12:30 PM — Heat / cook lunch', '1:00 PM — Lunch break', '4:30 PM — Grab a quick snack', '7:00 PM — Cook dinner (simple recipe)', '7:40 PM — Eat dinner', '8:15 PM — Quick kitchen cleanup'],
+    Hectic: ['7:00 AM — Grab quick no-cook breakfast', '12:30 PM — Heat pre-prepped meal', '4:00 PM — Quick energy snack', '8:00 PM — Cook simple 20-min dinner', '8:30 PM — Eat and rest'],
+    Study: ['7:30 AM — Light breakfast (won\'t break focus)', '8:00 AM — Study session starts', '1:00 PM — Lunch break, cook simple meal', '1:45 PM — Back to studying', '5:00 PM — Tea + light snack break', '7:30 PM — Cook dinner (stress-free recipe)', '8:15 PM — Eat and decompress'],
+    Gym: ['6:00 AM — Pre-workout snack (banana/boiled egg)', '6:30 AM — Workout', '8:00 AM — High-protein breakfast', '1:00 PM — Protein-rich lunch', '4:30 PM — Post-workout snack', '8:00 PM — Balanced dinner with carbs and protein', '9:00 PM — Meal prep for tomorrow']
+  };
+
+  function generate() {
+    const diet = document.getElementById('diet').value;
+    const cuisine = document.getElementById('cuisine').value;
+    const budget = Number(document.getElementById('budget').value);
+    const pantry = document.getElementById('pantry').value.toLowerCase();
+
+    goStep(2);
+
+    const msgs = ['Planning your meals...', 'Building grocery list...', 'Checking your budget...', 'Scheduling your day...'];
+    let mi = 0;
+    document.getElementById('lmsg').textContent = msgs[0];
+    const t = setInterval(() => { mi = (mi + 1) % msgs.length; document.getElementById('lmsg').textContent = msgs[mi]; }, 900);
+
+    setTimeout(() => {
+      clearInterval(t);
+
+      const src = (DB[cuisine] || DB['Indian'])[diet] || DB['Indian']['Vegetarian'];
+      const meals = {
+        breakfast: pickRandom(src.breakfast),
+        lunch: pickRandom(src.lunch),
+        dinner: pickRandom(src.dinner),
+        snack: pickRandom(src.snack)
+      };
+
+      const allGrocery = groceryDB[diet] || groceryDB['Vegetarian'];
+      const grocery = allGrocery.filter(g => !pantry.includes(g.item.toLowerCase().split(' ')[0])).slice(0, 7);
+      const subs = subsDB[diet] || subsDB['Vegetarian'];
+      const todos = todoByDay[dayVal] || todoByDay['Moderate'];
+
+      const totalCost = grocery.reduce((s, g) => s + g.cost, 0);
+      const pantryItems = allGrocery.filter(g => pantry.includes(g.item.toLowerCase().split(' ')[0]));
+      const pantryVal = pantryItems.reduce((s, g) => s + g.cost, 0);
+      const pct = Math.min(100, Math.round((totalCost / budget) * 100));
+      const feasibility = totalCost <= budget ? 'Within budget ✓' : totalCost <= budget * 1.15 ? 'Slightly over budget' : 'Over budget';
+      const fColor = totalCost <= budget ? '#1D9E75' : totalCost <= budget * 1.15 ? '#EF9F27' : '#E24B4A';
+      const barColor = totalCost <= budget ? '#1D9E75' : totalCost <= budget * 1.15 ? '#EF9F27' : '#E24B4A';
+
+      const mLabels = { breakfast: '🌅 Breakfast', lunch: '☀️ Lunch', dinner: '🌙 Dinner', snack: '🍎 Snack' };
+
+      document.getElementById('p-meals').innerHTML = Object.entries(meals).map(([k, m]) => `
+        <div class="mc">
+          <span class="badge">${mLabels[k]}</span>
+          <div class="mn">${m.name}</div>
+          <div class="md">${m.desc}</div>
+          <div class="mm">
+            <span>⏱ ${m.time}</span>
+            <span>🔥 ${m.cal}</span>
+          </div>
+        </div>`).join('');
+
+      document.getElementById('p-grocery').innerHTML = `<div class="sc"><h3>🛒 Items to Buy</h3>${
+        grocery.map((g, i) => `<div class="ri" id="gi${i}">
+          <input type="checkbox" id="gc${i}" onchange="document.getElementById('gi${i}').classList.toggle('done',this.checked)">
+          <label for="gc${i}">${g.item} <span style="color:#555">— ${g.qty}</span></label>
+          <span style="font-size:12px;color:#555">₹${g.cost}</span>
+        </div>`).join('')
+      }<div style="text-align:right;font-size:13px;font-weight:600;color:#ddd;margin-top:12px;padding-top:10px;border-top:1px solid #222">Total: ₹${totalCost}</div></div>`;
+
+      document.getElementById('p-subs').innerHTML = `<div class="sc"><h3>🔄 Smart Substitutes</h3>${
+        subs.map(s => `<div class="sr">
+          <span style="font-weight:600;color:#ddd">${s.o}</span>
+          <span style="color:#555"> → </span>
+          <span style="color:#1D9E75">${s.s}</span><br>
+          <span style="color:#555;font-size:12px">${s.r}</span>
+        </div>`).join('')
+      }</div>`;
+
+      document.getElementById('p-budget').innerHTML = `<div class="sc">
+        <h3>💰 Budget Check</h3>
+        <div style="display:flex;justify-content:space-between;font-size:13px;color:#666;margin-bottom:6px">
+          <span>Estimated grocery spend</span>
+          <span style="color:#ddd;font-weight:600">₹${totalCost}</span>
+        </div>
+        <div class="bw"><div class="bf" style="width:${pct}%;background:${barColor}"></div></div>
+        <div class="bl"><span>₹0</span><span>Your budget: ₹${budget}</span></div>
+        <div style="margin:12px 0 8px;font-size:14px;font-weight:600;color:${fColor}">${feasibility}</div>
+        <div style="font-size:12px;color:#555;margin-bottom:4px">• Buy vegetables from local sabzi mandi — 20–30% cheaper</div>
+        <div style="font-size:12px;color:#555;margin-bottom:4px">• Buy dal and rice in bulk (1kg+) to save per-unit cost</div>
+        <div style="font-size:12px;color:#555;margin-bottom:4px">• Cook double batch at lunch and reuse for dinner</div>
+        ${pantryVal > 0 ? `<div style="font-size:12px;color:#1D9E75;margin-top:10px;font-weight:600">🎉 Saved ~₹${pantryVal} using pantry items!</div>` : ''}
+      </div>`;
+
+      document.getElementById('p-todo').innerHTML = `<div class="sc"><h3>✅ Today's Cooking Schedule</h3>${
+        todos.map((t, i) => {
+          const parts = t.split(' — ');
+          return `<div class="ri" id="ti${i}">
+            <input type="checkbox" id="tc${i}" onchange="document.getElementById('ti${i}').classList.toggle('done',this.checked)">
+            <label for="tc${i}"><span style="font-weight:600;color:#555;margin-right:6px">${parts[0]}</span>${parts[1] || ''}</label>
+          </div>`;
+        }).join('')
+      }</div>`;
+
+      goStep(3);
+    }, 2200);
+  }
+</script>
+</body>
+</html>
